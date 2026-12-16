@@ -7,6 +7,5 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingress.yaml
-  - sites-ingress.yaml
   - networkpolicy.yaml
   - gotenberg.yaml
