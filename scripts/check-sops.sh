@@ -37,6 +37,8 @@ while IFS= read -r -d '' f; do
 done < <(find . \
   -path './.git' -prune -o \
   -path './secrets' -prune -o \
+  -path './infra/*/charts' -prune -o \
+  -path './apps/*/charts' -prune -o \
   -type f \( -name '*.yaml' -o -name '*.yml' \) \
   ! -name '*.example.yaml' ! -name '*.example.yml' \
   -print0 2>/dev/null)
