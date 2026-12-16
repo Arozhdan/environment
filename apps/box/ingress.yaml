@@ -7,7 +7,9 @@ metadata:
   # Access guards the host, with bypasses for /api/agent/* (bearer token) and /hooks/github (HMAC).
   annotations:
     nginx.ingress.kubernetes.io/ssl-redirect: "false"
-    nginx.ingress.kubernetes.io/proxy-body-size: 10m
+    # The largest body box takes: a 16 MB upload part when files are kept in the local folder (with
+    # R2, parts go straight to R2), or a text file of up to 10 MB in JSON.
+    nginx.ingress.kubernetes.io/proxy-body-size: 20m
 spec:
   ingressClassName: nginx
   rules:
