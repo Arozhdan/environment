@@ -13,15 +13,13 @@ grafana:
   ingress:
     enabled: true
     ingressClassName: nginx
+    # No tls: Cloudflare terminates TLS and the tunnel reaches ingress-nginx
+    # over HTTP. Cloudflare Access also blocks Let's Encrypt's HTTP-01 check,
+    # so an in-cluster certificate could not renew anyway.
     annotations:
-      cert-manager.io/cluster-issuer: letsencrypt-prod
       nginx.ingress.kubernetes.io/ssl-redirect: "false"
     hosts:
       - grafana.stagy.dev
-    tls:
-      - secretName: grafana-tls
-        hosts:
-          - grafana.stagy.dev
   additionalDataSources:
     - name: Loki
       type: loki

@@ -28,7 +28,7 @@ To add or rotate a value:
 
 ## Deploying an app
 
-Copy `apps/folio/` as the template: namespace with `restricted` pod security, Deployment, Service, Ingress on `<name>.stagy.dev` with `letsencrypt-prod`, NetworkPolicy. The tunnel already routes `*.stagy.dev` to ingress-nginx, so DNS and cloudflared need no change. Images are pinned by digest. Removing `apps/<name>/` deletes the app, its namespace and its volumes (no backup).
+Copy `apps/folio/` as the template: namespace with `restricted` pod security, Deployment, Service, Ingress on `<name>.stagy.dev` with no `tls` section, NetworkPolicy. Cloudflare terminates TLS and the tunnel already routes `*.stagy.dev` to ingress-nginx over HTTP, so DNS, certificates and cloudflared need no change. Images are pinned by digest. Removing `apps/<name>/` deletes the app, its namespace and its volumes (no backup).
 
 Done when `kubectl -n argocd get app app-<name>` is `Synced Healthy` and the URL answers.
 
