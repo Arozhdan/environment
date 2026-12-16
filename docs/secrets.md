@@ -1,5 +1,17 @@
 # Secrets with SOPS + age
 
+**Day to day, use `scripts/secret.sh`.** It prompts for values with hidden input and never writes them to disk in plaintext:
+
+```bash
+scripts/secret.sh list                     # every app, its Secrets and key names
+scripts/secret.sh set folio GITHUB_TOKEN   # add or rotate a value
+scripts/secret.sh --help
+```
+
+Then commit, push, merge. Argo CD syncs `secret-<app>` and sops-secrets-operator updates the Kubernetes Secret. Pods read env only at start, so restart the app (or bump its `runtime-revision` annotation) afterwards.
+
+The rest of this page is the manual process the script wraps.
+
 This repo keeps encrypted secret apps under `secrets/<app>/` and rejects plaintext YAML under `secrets/`, except for the small `kustomization.yaml` files that wire encrypted manifests into Kustomize (see `scripts/check-sops.sh` and CI).
 
 ## One-time: create an age keypair
