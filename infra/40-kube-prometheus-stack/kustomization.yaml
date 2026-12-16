@@ -16,3 +16,14 @@ helmCharts:
     # prometheus-operator CRDs live in the `crds` subchart's crds/ dir,
     # so helm template needs --include-crds to emit them.
     includeCRDs: true
+
+# Our own dashboards. Grafana's sidecar loads every ConfigMap labelled
+# grafana_dashboard=1; edit the JSON here, not in the Grafana UI.
+configMapGenerator:
+  - name: dashboard-homelab-overview
+    files:
+      - dashboards/homelab-overview.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
