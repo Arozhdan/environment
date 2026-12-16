@@ -35,7 +35,7 @@ spec:
       containers:
         - name: box
           # Pin by digest after `vp run image` pushes it.
-          image: ghcr.io/arozhdan/box@sha256:046cb48c2159a2d8cffb91a2eb5d5255b34f3e2a2a492b89c0e909ff62cf74bf
+          image: ghcr.io/arozhdan/box@sha256:3e64a10b2f4cc88eab0e9402c8d3ab2ebecfbc9f455692a78f48efb34f82ceb3
           ports:
             - name: http
               containerPort: 8787
