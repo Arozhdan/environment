@@ -61,3 +61,11 @@ bloomGateway:
 
 gateway:
   enabled: false
+
+# Memcached caches. Chart defaults reserve 8 GiB (chunks) and 1 GiB (results),
+# sized for multi-node clusters; the chunks cache held 4.1 GiB of RAM here.
+# A single node with a few apps needs far less.
+chunksCache:
+  allocatedMemory: 512
+resultsCache:
+  allocatedMemory: 128
