@@ -17,8 +17,8 @@ Use this as a maturity ladder; not everything needs to be day one.
 
 ## Cluster
 
-- **Pod Security**: namespaces labeled for `restricted` where possible (`apps/hello` example).
-- **NetworkPolicy**: default-deny per namespace where your CNI supports it; allow only from `ingress-nginx` (see `apps/hello/networkpolicy.yaml`).
+- **Pod Security**: namespaces labeled for `restricted` where possible (`apps/folio` example).
+- **NetworkPolicy**: default-deny per namespace where your CNI supports it; allow only from `ingress-nginx` (see `apps/folio/networkpolicy.yaml`).
 - **Backups**: Velero (or provider snapshots) for etcd + PVs — especially before upgrades.
 - **Upgrades**: pin k3s / addons; test in this staging cluster before managed prod.
 
