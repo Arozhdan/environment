@@ -2,9 +2,11 @@
 # they come from the reflect-runtime Secret (secrets/reflect/).
 #
 # E8 test setup: the library is the scratch repo reflect-library-e8-test, and transcripts come
-# only from a folder on the volume. The switch to the real library (reflect README, "Running on
-# k3s") changes REFLECT_REMOTE and the sources here, the key item in deployment.yaml and
-# cronjob.yaml, and suspend in cronjob.yaml.
+# only from a folder on the volume. The switch to the real library follows reflect's README,
+# section 16, step by step. Its pull request changes, all at once: here REFLECT_LIBRARY (a new
+# folder, /data/reflect-library), REFLECT_REMOTE and the sources in config.json; the git-key item
+# in deployment.yaml and cronjob.yaml (REFLECT_GIT_SSH_KEY); suspend: false in cronjob.yaml; and
+# the runtime-revision annotation in deployment.yaml.
 apiVersion: v1
 kind: ConfigMap
 metadata:
