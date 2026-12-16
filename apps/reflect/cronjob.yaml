@@ -8,8 +8,8 @@ metadata:
 spec:
   schedule: "0 3 * * *"
   timeZone: Europe/Berlin
-  # E8: suspended until the switch to the real library (reflect README, "Running on k3s").
-  suspend: true
+  # To pause the garden, set this to true by a pull request (Argo CD undoes a kubectl patch).
+  suspend: false
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
@@ -50,7 +50,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: init
-              image: ghcr.io/arozhdan/reflect@sha256:cb5fb1320dfcc71f99e21b6751f42b79b223e7bf232a7b94db4b3e68bbd75666
+              image: ghcr.io/arozhdan/reflect@sha256:29be924a552b7c941ba1a57b59757331c9f8148b97ca0a2ebedbd5959924002c
               args: [init]
               envFrom:
                 - configMapRef: {name: reflect}
@@ -73,7 +73,7 @@ spec:
                 - {name: git-key, mountPath: /secrets/git, readOnly: true}
           containers:
             - name: garden
-              image: ghcr.io/arozhdan/reflect@sha256:cb5fb1320dfcc71f99e21b6751f42b79b223e7bf232a7b94db4b3e68bbd75666
+              image: ghcr.io/arozhdan/reflect@sha256:29be924a552b7c941ba1a57b59757331c9f8148b97ca0a2ebedbd5959924002c
               args: [garden]
               envFrom:
                 - configMapRef: {name: reflect}
@@ -111,13 +111,13 @@ spec:
                 name: reflect
                 items:
                   - {key: config.json, path: config.json}
-            # E8 test: the scratch repo's key (the same item as in deployment.yaml).
+            # The library's deploy key (the same item as in deployment.yaml).
             - name: git-key
               secret:
                 secretName: reflect-runtime
                 defaultMode: 0440
                 items:
-                  - {key: REFLECT_GIT_SSH_KEY_E8_TEST, path: ssh-key}
+                  - {key: REFLECT_GIT_SSH_KEY, path: ssh-key}
             - name: gdrive-key
               secret:
                 secretName: reflect-runtime

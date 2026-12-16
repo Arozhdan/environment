@@ -21,7 +21,7 @@ spec:
       annotations:
         # Env comes from the reflect-runtime Secret and the reflect ConfigMap, which do not restart
         # the pod when they change. Bump this whenever either changes.
-        reflect/runtime-revision: "1"
+        reflect/runtime-revision: "2"
     spec:
       # The Service would inject REFLECT_MCP_PORT=tcp://..., which reflect reads as its port.
       enableServiceLinks: false
@@ -40,7 +40,7 @@ spec:
       initContainers:
         # Clones the library when /data/library is missing, else does nothing.
         - name: init
-          image: ghcr.io/arozhdan/reflect@sha256:cb5fb1320dfcc71f99e21b6751f42b79b223e7bf232a7b94db4b3e68bbd75666
+          image: ghcr.io/arozhdan/reflect@sha256:29be924a552b7c941ba1a57b59757331c9f8148b97ca0a2ebedbd5959924002c
           args: [init]
           envFrom:
             - configMapRef: {name: reflect}
@@ -63,7 +63,7 @@ spec:
             - {name: git-key, mountPath: /secrets/git, readOnly: true}
       containers:
         - name: mcp
-          image: ghcr.io/arozhdan/reflect@sha256:cb5fb1320dfcc71f99e21b6751f42b79b223e7bf232a7b94db4b3e68bbd75666
+          image: ghcr.io/arozhdan/reflect@sha256:29be924a552b7c941ba1a57b59757331c9f8148b97ca0a2ebedbd5959924002c
           args: [mcp]
           ports:
             - name: http
@@ -121,10 +121,10 @@ spec:
             name: reflect
             items:
               - {key: config.json, path: config.json}
-        # The library's deploy key, as a file only. E8 test: the scratch repo's key.
+        # The library's deploy key (write), as a file only.
         - name: git-key
           secret:
             secretName: reflect-runtime
             defaultMode: 0440
             items:
-              - {key: REFLECT_GIT_SSH_KEY_E8_TEST, path: ssh-key}
+              - {key: REFLECT_GIT_SSH_KEY, path: ssh-key}
