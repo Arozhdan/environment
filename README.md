@@ -21,7 +21,6 @@ Single **source of truth** for Kubernetes: **Argo CD** pulls this repo; changes 
 ```text
 bootstrap/argocd/      # Argo CD Helm values + one-shot bootstrap manifests
 clusters/homelab-staging/   # ApplicationSet definitions (canonical)
-clusters/prod/         # Scaffold / docs for a future prod cluster
 infra/                 # Platform (ordered by numeric prefixes)
 apps/                  # Applications
 secrets/               # One dir per encrypted secret app (SOPS) — see docs/secrets.md
@@ -68,8 +67,7 @@ For the first bring-up, treat it as a short staged rollout:
 1. Edit **`infra/30-cloudflared/config.yaml`**: set `tunnel:` UUID and `hostname:` entries to match DNS.
 2. Create **`secrets/cloudflared/`** with a `kustomization.yaml` and an encrypted `SopsSecret` that materializes `cloudflared-credentials` in the `cloudflared` namespace (see `docs/secrets.md`).
 3. Set **ACME email** in `infra/10-cert-manager/clusterissuers.yaml`.
-4. Replace **`hello.example.com`** in `apps/hello/ingress.yaml` and align tunnel hostname + DNS.
-5. Sync apps — browse `https://hello.<your-domain>` and confirm a **staging** Let’s Encrypt cert (`letsencrypt-staging` Issuer by default).
+4. Sync apps — browse an app's Ingress host (for example `https://folio.<your-domain>`) and confirm the certificate was issued.
 
 On a first sync, some apps may briefly show as progressing while their dependencies come up. Hard dependencies that must be ordered together are co-located in the same app (`cert-manager` + `ClusterIssuer`, Alloy + `observability` namespace), and encrypted secret apps should only be added after `sops-secrets-operator` is healthy.
 
@@ -83,11 +81,10 @@ make helm-lint-argocd
 
 GitHub Actions runs **`ci`** (kustomize/kubeconform + yamllint + helm lint for Argo CD).
 
-## Hardening & prod
+## Hardening
 
 - **`docs/hardening.md`** — SSO, backups, policies, Renovate.
 - **`docs/branch-protection.md`** — GitHub branch protection.
-- **`clusters/prod/`** — how to think about a second cluster without duplicating bases.
 
 ## Renovate
 
