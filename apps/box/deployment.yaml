@@ -39,7 +39,7 @@ spec:
         # /data/v2, made by its own uid. The first time, carry the comments database over; the
         # content clone and the index are rebuilt from git.
         - name: data-v2
-          image: ghcr.io/arozhdan/box@sha256:300ec26a175c777857bfe2d65fdf495779f1099214bff41716fb900572840e42
+          image: ghcr.io/arozhdan/box@sha256:51b140d2ab0482ef985df943ced999bccbf4bb5e42b480def859556ecaff186e
           command:
             - sh
             - -c
@@ -63,7 +63,7 @@ spec:
       containers:
         - name: box
           # Pin by digest after `vp run image` pushes it.
-          image: ghcr.io/arozhdan/box@sha256:300ec26a175c777857bfe2d65fdf495779f1099214bff41716fb900572840e42
+          image: ghcr.io/arozhdan/box@sha256:51b140d2ab0482ef985df943ced999bccbf4bb5e42b480def859556ecaff186e
           ports:
             - name: http
               containerPort: 8787
