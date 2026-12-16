@@ -17,7 +17,7 @@ resources:
 helmCharts:
   - name: gha-runner-scale-set-controller
     repo: oci://ghcr.io/actions/actions-runner-controller-charts
-    version: 0.9.3
+    version: 0.15.1  # keep equal to the runner chart in clusters/homelab-staging/appset-runners.yaml
     releaseName: arc-controller
     namespace: arc-systems
     valuesFile: values.yaml

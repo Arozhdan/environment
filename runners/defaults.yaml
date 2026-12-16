@@ -1,0 +1,35 @@
+# Helm values shared by every runner set (chart: gha-runner-scale-set).
+# Each file in runners/sets/ adds its own values on top of these.
+
+# Workflows select these runners with `runs-on: homelab`.
+scaleSetLabels:
+  - homelab
+
+minRunners: 0
+maxRunners: 2
+
+# Must match `serviceAccount.name` in infra/35-arc-controller/values.yaml.
+# Set explicitly because Argo CD renders the chart offline and cannot look
+# the controller up.
+controllerServiceAccount:
+  name: gha-rs-controller
+  namespace: arc-systems
+
+# Docker-in-Docker, so jobs can run `docker build`, `services:` and
+# `container:`.
+containerMode:
+  type: dind
+
+template:
+  spec:
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:latest
+        command: ["/home/runner/run.sh"]
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: "4"
+            memory: 3Gi

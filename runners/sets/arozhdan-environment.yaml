@@ -1,0 +1,4 @@
+# github.com/Arozhdan/environment. Personal repositories need one set each.
+runnerScaleSetName: arozhdan-environment
+githubConfigUrl: https://github.com/Arozhdan/environment
+githubConfigSecret: arc-app-arozhdan

@@ -24,6 +24,7 @@ clusters/homelab-staging/   # ApplicationSet definitions (canonical)
 infra/                 # Platform (ordered by numeric prefixes)
 apps/                  # Applications
 secrets/               # One dir per encrypted secret app (SOPS) — see docs/secrets.md
+runners/               # GitHub Actions runner sets — see runners/README.md
 docs/                  # Runbooks
 ```
 

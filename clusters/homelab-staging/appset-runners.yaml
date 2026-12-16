@@ -1,0 +1,48 @@
+# ApplicationSet: one GitHub Actions runner set per file in runners/sets/.
+# To add a runner set, add a file there (see runners/README.md).
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: homelab-staging-runners
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/Arozhdan/environment.git
+        revision: main
+        files:
+          - path: runners/sets/*.yaml
+  template:
+    metadata:
+      name: 'runners-{{ .runnerScaleSetName }}'
+      namespace: argocd
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: default
+      sources:
+        # Keep this version equal to the controller chart version in
+        # infra/35-arc-controller/kustomization.yaml.
+        - repoURL: ghcr.io/actions/actions-runner-controller-charts
+          chart: gha-runner-scale-set
+          targetRevision: 0.15.1
+          helm:
+            releaseName: '{{ .runnerScaleSetName }}'
+            valueFiles:
+              - $values/runners/defaults.yaml
+              - '$values/{{ .path.path }}/{{ .path.filename }}'
+        - repoURL: https://github.com/Arozhdan/environment.git
+          targetRevision: main
+          ref: values
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: runners
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - ServerSideApply=true

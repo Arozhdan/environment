@@ -1,0 +1,4 @@
+# github.com/Arozhdan/fleet. Personal repositories need one set each.
+runnerScaleSetName: arozhdan-fleet
+githubConfigUrl: https://github.com/Arozhdan/fleet
+githubConfigSecret: arc-app-arozhdan
