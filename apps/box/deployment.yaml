@@ -27,19 +27,50 @@ spec:
         - name: box-ghcr
       securityContext:
         runAsNonRoot: true
-        runAsUser: 1000
-        runAsGroup: 1000
-        fsGroup: 1000
+        # Not 1000, the homelab owner's own uid: that user's `pkill -f` once killed this pod.
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        # Box moved from uid 1000 to 10001, and the volume (a local-path hostPath) keeps the old
+        # owner. Instead of chown (root, which this namespace forbids), box keeps its data in
+        # /data/v2, made by its own uid. The first time, carry the comments database over; the
+        # content clone and the index are rebuilt from git.
+        - name: data-v2
+          image: ghcr.io/arozhdan/box@sha256:300ec26a175c777857bfe2d65fdf495779f1099214bff41716fb900572840e42
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              if [ ! -d /data/v2 ]; then
+                mkdir /data/v2.tmp
+                for f in reviews.sqlite reviews.sqlite-wal reviews.sqlite-shm; do
+                  if [ -f "/data/$f" ]; then cp "/data/$f" "/data/v2.tmp/$f"; fi
+                done
+                mv /data/v2.tmp /data/v2
+              fi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
       containers:
         - name: box
           # Pin by digest after `vp run image` pushes it.
-          image: ghcr.io/arozhdan/box@sha256:046cb48c2159a2d8cffb91a2eb5d5255b34f3e2a2a492b89c0e909ff62cf74bf
+          image: ghcr.io/arozhdan/box@sha256:300ec26a175c777857bfe2d65fdf495779f1099214bff41716fb900572840e42
           ports:
             - name: http
               containerPort: 8787
           env:
+            # See the data-v2 init container: box's data lives in /data/v2 since the uid change.
+            - name: BOX_DATA_DIR
+              value: /data/v2
             - name: BOX_CONTENT_REMOTE
               value: git@github.com:Arozhdan/box-content.git
             - name: BOX_CONTENT_BRANCH
@@ -72,6 +103,11 @@ spec:
                 secretKeyRef: { name: box-runtime, key: BOX_R2_SECRET_ACCESS_KEY }
             - name: BOX_GOTENBERG_URL
               value: http://gotenberg:3000
+            # Box's own address, and the domain its sites live under (<name>.stagy.dev).
+            - name: BOX_URL
+              value: https://box.stagy.dev
+            - name: BOX_SITE_DOMAIN
+              value: stagy.dev
           readinessProbe:
             httpGet:
               path: /healthz
