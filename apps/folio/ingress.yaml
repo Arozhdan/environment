@@ -3,16 +3,14 @@ kind: Ingress
 metadata:
   name: folio
   namespace: folio
+  # No tls: Cloudflare terminates TLS and the tunnel reaches ingress-nginx
+  # over HTTP. Cloudflare Access also blocks Let's Encrypt's HTTP-01 check,
+  # so an in-cluster certificate could not renew anyway.
   annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/ssl-redirect: "false"
     nginx.ingress.kubernetes.io/proxy-body-size: 10m
 spec:
   ingressClassName: nginx
-  tls:
-    - hosts:
-        - folio.stagy.dev
-      secretName: folio-tls
   rules:
     - host: folio.stagy.dev
       http:
