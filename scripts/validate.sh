@@ -52,4 +52,23 @@ for d in "$ROOT"/apps/*/; do
   [[ -f "${d}kustomization.yaml" ]] && validate_dir "$d"
 done
 
+# Runner sets: render the runner chart with each runners/sets/*.yaml, the same
+# way clusters/homelab-staging/appset-runners.yaml does.
+RUNNER_CHART_VERSION="$(sed -n 's/^ *targetRevision: \([0-9][0-9.]*\)$/\1/p' clusters/homelab-staging/appset-runners.yaml)"
+RUNNER_CHART_DIR="$(mktemp -d)"
+trap 'rm -rf "$RUNNER_CHART_DIR"' EXIT
+helm pull oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set \
+  --version "$RUNNER_CHART_VERSION" --untar --untardir "$RUNNER_CHART_DIR" >/dev/null
+for f in "$ROOT"/runners/sets/*.yaml; do
+  echo "==> $f"
+  helm template "$(basename "$f" .yaml)" "$RUNNER_CHART_DIR/gha-runner-scale-set" \
+    --namespace runners --kube-version "$KUBERNETES_VERSION" \
+    -f "$ROOT/runners/defaults.yaml" -f "$f" | kubeconform \
+    -strict \
+    -ignore-missing-schemas \
+    -kubernetes-version "$KUBERNETES_VERSION" \
+    -schema-location default \
+    -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+done
+
 echo "OK"

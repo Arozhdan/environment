@@ -1,0 +1,4 @@
+# Every repository in the opside-cloud organization.
+runnerScaleSetName: opside-cloud
+githubConfigUrl: https://github.com/opside-cloud
+githubConfigSecret: arc-app-opside-cloud

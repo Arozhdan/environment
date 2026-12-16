@@ -4,3 +4,4 @@ resources:
   - appset-infra.yaml
   - appset-secrets.yaml
   - appset-apps.yaml
+  - appset-runners.yaml

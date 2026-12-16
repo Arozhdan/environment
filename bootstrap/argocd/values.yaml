@@ -6,6 +6,14 @@ global:
     level: info
 
 configs:
+  # Public OCI Helm registries. Argo CD v2 needs each one registered with
+  # enableOCI before an Application can use it as a Helm source.
+  repositories:
+    arc-charts:
+      name: arc-charts
+      type: helm
+      url: ghcr.io/actions/actions-runner-controller-charts
+      enableOCI: "true"
   params:
     # Set true only if TLS terminates before Argo CD (e.g. reverse proxy only).
     server.insecure: true
