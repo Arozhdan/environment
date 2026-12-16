@@ -1,0 +1,13 @@
+# The library's clone and its private folder .git/reflect/ (run logs, failure counts, the MCP
+# inbox), shared by the MCP server and the garden. GitHub holds the library: deleting this volume
+# loses run logs and texts added since the last garden, never a note.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: reflect-data
+  namespace: reflect
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi

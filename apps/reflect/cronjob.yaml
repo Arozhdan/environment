@@ -1,0 +1,119 @@
+# The nightly garden (reflect garden), on the same volume as the MCP server; the library's lock
+# keeps them apart. On demand: kubectl -n reflect create job --from=cronjob/reflect-garden garden-now
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: reflect-garden
+  namespace: reflect
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Europe/Berlin
+  # E8: suspended until the switch to the real library (reflect README, "Running on k3s").
+  suspend: true
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 21600
+      # Exit 75 (another reflect process holds the library, such as an MCP ask writing its hints)
+      # retries with back-off: 10 s, 20 s, ... about 10 minutes in all. Exit 1 (error) and 2 (done
+      # with problems) fail the Job at once, which fires KubeJobFailed. An eviction is not counted.
+      backoffLimit: 6
+      podFailurePolicy:
+        rules:
+          - action: FailJob
+            onExitCodes:
+              containerName: garden
+              operator: In
+              values: [1, 2]
+          - action: Ignore
+            onPodConditions:
+              - type: DisruptionTarget
+                status: "True"
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: reflect-garden
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          shareProcessNamespace: true
+          imagePullSecrets:
+            - name: reflect-ghcr
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: init
+              image: ghcr.io/arozhdan/reflect@sha256:e41ddfb561635db34f89112d6dd93295385955b68b23a129e81c7cb1b57e2d13
+              args: [init]
+              envFrom:
+                - configMapRef: {name: reflect}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - {name: data, mountPath: /data}
+                - {name: tmp, mountPath: /tmp}
+                - {name: config, mountPath: /config, readOnly: true}
+                - {name: git-key, mountPath: /secrets/git, readOnly: true}
+          containers:
+            - name: garden
+              image: ghcr.io/arozhdan/reflect@sha256:e41ddfb561635db34f89112d6dd93295385955b68b23a129e81c7cb1b57e2d13
+              args: [garden]
+              envFrom:
+                - configMapRef: {name: reflect}
+              env:
+                - name: CLAUDE_CODE_OAUTH_TOKEN
+                  valueFrom:
+                    secretKeyRef: {name: reflect-runtime, key: CLAUDE_CODE_OAUTH_TOKEN}
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "2"
+                  memory: 2Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - {name: data, mountPath: /data}
+                - {name: tmp, mountPath: /tmp}
+                - {name: config, mountPath: /config, readOnly: true}
+                - {name: git-key, mountPath: /secrets/git, readOnly: true}
+                - {name: gdrive-key, mountPath: /secrets/gdrive, readOnly: true}
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: reflect-data
+            - name: tmp
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: config
+              configMap:
+                name: reflect
+                items:
+                  - {key: config.json, path: config.json}
+            # E8 test: the scratch repo's key (the same item as in deployment.yaml).
+            - name: git-key
+              secret:
+                secretName: reflect-runtime
+                defaultMode: 0440
+                items:
+                  - {key: REFLECT_GIT_SSH_KEY_E8_TEST, path: ssh-key}
+            - name: gdrive-key
+              secret:
+                secretName: reflect-runtime
+                defaultMode: 0440
+                items:
+                  - {key: REFLECT_GDRIVE_KEY, path: key.json}

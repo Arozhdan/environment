@@ -84,10 +84,10 @@ spec:
               value: 106cc8d753b6be8f50acf209c75998a9449d63117eaf004c1e9100c2da636ac0
             - name: BOX_TOKEN_SHA256
               valueFrom:
-                secretKeyRef: { name: box-runtime, key: BOX_TOKEN_SHA256 }
+                secretKeyRef: {name: box-runtime, key: BOX_TOKEN_SHA256}
             - name: BOX_WEBHOOK_SECRET
               valueFrom:
-                secretKeyRef: { name: box-runtime, key: BOX_WEBHOOK_SECRET }
+                secretKeyRef: {name: box-runtime, key: BOX_WEBHOOK_SECRET}
             # Large files go to R2 (README, Deploy step 4). These four keys must be in box-runtime, or
             # the pod does not start. To keep files on the volume (/data/blobs) instead, remove all four.
             # Endpoint and bucket are not secrets.
@@ -97,10 +97,10 @@ spec:
               value: box
             - name: BOX_R2_ACCESS_KEY_ID
               valueFrom:
-                secretKeyRef: { name: box-runtime, key: BOX_R2_ACCESS_KEY_ID }
+                secretKeyRef: {name: box-runtime, key: BOX_R2_ACCESS_KEY_ID}
             - name: BOX_R2_SECRET_ACCESS_KEY
               valueFrom:
-                secretKeyRef: { name: box-runtime, key: BOX_R2_SECRET_ACCESS_KEY }
+                secretKeyRef: {name: box-runtime, key: BOX_R2_SECRET_ACCESS_KEY}
             - name: BOX_GOTENBERG_URL
               value: http://gotenberg:3000
             # Box's own address, and the domain its sites live under (<name>.stagy.dev).
