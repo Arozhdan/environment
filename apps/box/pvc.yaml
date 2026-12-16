@@ -1,0 +1,12 @@
+# The clone of box-content and, from E2, the comments database. The clone is a cache: deleting the
+# volume loses nothing that must last (END-SHAPE rule 1).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: box-data
+  namespace: box
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
