@@ -40,7 +40,7 @@ spec:
       initContainers:
         # Clones the library when /data/library is missing, else does nothing.
         - name: init
-          image: ghcr.io/arozhdan/reflect@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          image: ghcr.io/arozhdan/reflect@sha256:e41ddfb561635db34f89112d6dd93295385955b68b23a129e81c7cb1b57e2d13
           args: [init]
           envFrom:
             - configMapRef: {name: reflect}
@@ -56,7 +56,7 @@ spec:
             - {name: git-key, mountPath: /secrets/git, readOnly: true}
       containers:
         - name: mcp
-          image: ghcr.io/arozhdan/reflect@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          image: ghcr.io/arozhdan/reflect@sha256:e41ddfb561635db34f89112d6dd93295385955b68b23a129e81c7cb1b57e2d13
           args: [mcp]
           ports:
             - name: http
