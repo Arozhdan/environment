@@ -4,7 +4,9 @@ metadata:
   name: box
   namespace: box
   # As folio: Cloudflare terminates TLS and the tunnel reaches ingress-nginx over HTTP. Cloudflare
-  # Access guards the host, with bypasses for /api/agent/* (bearer token) and /hooks/github (HMAC).
+  # Access guards the host, with bypasses for /api/agent/* (bearer token), /hooks/github (HMAC),
+  # /registry/* (the @box kit, public JSON) and
+  # /s/* (share links and the web app's static files; README, Deploy step 9).
   annotations:
     nginx.ingress.kubernetes.io/ssl-redirect: "false"
     # The largest body box takes: a 16 MB upload part when files are kept in the local folder (with
