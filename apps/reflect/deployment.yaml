@@ -1,0 +1,130 @@
+# reflect's MCP server (reflect mcp): ask, read_note and add_note at https://reflect.stagy.dev/mcp,
+# behind a bearer token. ask runs the librarian (claude -p) inside this pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reflect-mcp
+  namespace: reflect
+  labels:
+    app.kubernetes.io/name: reflect-mcp
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: reflect-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: reflect-mcp
+      annotations:
+        # Env comes from the reflect-runtime Secret and the reflect ConfigMap, which do not restart
+        # the pod when they change. Bump this whenever either changes.
+        reflect/runtime-revision: "1"
+    spec:
+      # The Service would inject REFLECT_MCP_PORT=tcp://..., which reflect reads as its port.
+      enableServiceLinks: false
+      # The pause container is pid 1 and reaps a claude killed at its time limit.
+      shareProcessNamespace: true
+      imagePullSecrets:
+        - name: reflect-ghcr
+      securityContext:
+        runAsNonRoot: true
+        # Not 1000, the homelab owner's own uid (a `pkill -f` by that user would reach this pod).
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Clones the library when /data/library is missing, else does nothing.
+        - name: init
+          image: ghcr.io/arozhdan/reflect@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          args: [init]
+          envFrom:
+            - configMapRef: {name: reflect}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: git-key, mountPath: /secrets/git, readOnly: true}
+      containers:
+        - name: mcp
+          image: ghcr.io/arozhdan/reflect@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          args: [mcp]
+          ports:
+            - name: http
+              containerPort: 8787
+          envFrom:
+            - configMapRef: {name: reflect}
+          env:
+            - name: REFLECT_MCP_HOST
+              value: 0.0.0.0
+            - name: REFLECT_MCP_PORT
+              value: "8787"
+            - name: REFLECT_MCP_TOKEN
+              valueFrom:
+                secretKeyRef: {name: reflect-runtime, key: REFLECT_MCP_TOKEN}
+            - name: CLAUDE_CODE_OAUTH_TOKEN
+              valueFrom:
+                secretKeyRef: {name: reflect-runtime, key: CLAUDE_CODE_OAUTH_TOKEN}
+          # The server answers only an authorized POST, so the probes check the port.
+          readinessProbe:
+            tcpSocket: {port: http}
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: {port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: git-key, mountPath: /secrets/git, readOnly: true}
+            - {name: gdrive-key, mountPath: /secrets/gdrive, readOnly: true}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: reflect-data
+        # HOME (Claude Code's files), the search index, agent run folders. Past the limit the pod is
+        # replaced and nothing is lost.
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: config
+          configMap:
+            name: reflect
+            items:
+              - {key: config.json, path: config.json}
+        # The library's deploy key, as a file only. E8 test: the scratch repo's key.
+        - name: git-key
+          secret:
+            secretName: reflect-runtime
+            defaultMode: 0440
+            items:
+              - {key: REFLECT_GIT_SSH_KEY_E8_TEST, path: ssh-key}
+        - name: gdrive-key
+          secret:
+            secretName: reflect-runtime
+            defaultMode: 0440
+            items:
+              - {key: REFLECT_GDRIVE_KEY, path: key.json}

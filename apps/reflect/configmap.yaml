@@ -1,0 +1,26 @@
+# reflect's settings (README "Configuration" in github.com/Arozhdan/reflect). Secrets are not here:
+# they come from the reflect-runtime Secret (secrets/reflect/).
+#
+# E8 test setup: the library is the scratch repo reflect-library-e8-test, and transcripts come
+# only from a folder on the volume. The switch to the real library (reflect README, "Running on
+# k3s") changes REFLECT_REMOTE and the sources here, the key item in deployment.yaml and
+# cronjob.yaml, and suspend in cronjob.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: reflect
+  namespace: reflect
+data:
+  REFLECT_CONFIG: /config/config.json
+  REFLECT_LIBRARY: /data/library
+  REFLECT_REMOTE: git@github.com:Arozhdan/reflect-library-e8-test.git
+  REFLECT_PUSH: "true"
+  REFLECT_GDRIVE_KEY_FILE: /secrets/gdrive/key.json
+  # ssh gives up on a GitHub that does not answer within about a minute (reflect README, section 14).
+  GIT_SSH_COMMAND: ssh -i /secrets/git/ssh-key -o IdentitiesOnly=yes -o UserKnownHostsFile=/app/deploy/github_known_hosts -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4
+  config.json: |
+    {
+      "timeZone": "Europe/Berlin",
+      "language": "English",
+      "sources": [{ "kind": "folder", "name": "e8-test", "path": "/data/e8-transcripts" }]
+    }

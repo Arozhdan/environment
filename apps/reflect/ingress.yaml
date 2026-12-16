@@ -1,0 +1,30 @@
+# Cloudflare terminates TLS and the tunnel reaches ingress-nginx over HTTP. No Cloudflare Access:
+# reflect checks its own bearer token (claude.ai sends it as a request header) and answers 401.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: reflect-mcp
+  namespace: reflect
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    # reflect refuses bodies over 1 MB itself.
+    nginx.ingress.kubernetes.io/proxy-body-size: 1m
+    # An ask may take up to 90 s (reflect's own limit); nginx's default is 60 s. Cloudflare's own
+    # limit is 100 s.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "120"
+    # MCP answers may stream (text/event-stream).
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: reflect.stagy.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: reflect-mcp
+                port:
+                  number: 80
