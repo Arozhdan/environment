@@ -21,6 +21,8 @@ spec:
         # Bump this whenever that Secret changes.
         box/runtime-revision: "1"
     spec:
+      # The Service is named box, so Kubernetes would inject BOX_PORT=tcp://... and break box's own BOX_PORT.
+      enableServiceLinks: false
       imagePullSecrets:
         - name: box-ghcr
       securityContext:
