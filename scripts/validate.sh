@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-KUBERNETES_VERSION="${KUBERNETES_VERSION:-1.31.0}"
+KUBERNETES_VERSION="${KUBERNETES_VERSION:-1.34.0}"
 export KUBECONFORM="${KUBECONFORM:-kubeconform}"
 
 if ! command -v kubeconform >/dev/null 2>&1; then

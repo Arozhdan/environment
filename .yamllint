@@ -1,0 +1,15 @@
+---
+# Used by CI (.github/workflows/ci.yaml) and locally: `yamllint .`
+extends: default
+
+# SOPS rewrites *.enc.yaml itself; its indentation is not ours to lint.
+ignore: |
+  secrets/
+  # Helm charts that `kustomize build --enable-helm` downloads locally.
+  infra/*/charts/
+  apps/*/charts/
+
+rules:
+  line-length: disable
+  truthy: disable
+  document-start: disable

@@ -13,11 +13,11 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install kubeconform
         run: |
-          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
           sudo mv kubeconform /usr/local/bin/
 
       - name: Install Helm (for kustomize --enable-helm)
@@ -25,9 +25,13 @@ jobs:
         with:
           version: v3.16.3
 
+      # Pinned release download. The old install script from `master` called the
+      # GitHub API without a token and failed on rate limits.
       - name: Install kustomize
+        env:
+          KUSTOMIZE_VERSION: v5.8.3
         run: |
-          curl -sSL "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          curl -fsSL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | tar xz
           sudo mv kustomize /usr/local/bin/
 
       - name: SOPS secrets layout check
@@ -36,7 +40,7 @@ jobs:
       - name: Kustomize + kubeconform
         env:
           KUSTOMIZE_BIN: kustomize
-          KUBERNETES_VERSION: "1.31.0"
+          KUBERNETES_VERSION: "1.34.0"
         run: bash scripts/validate.sh
 
       - name: Helm lint (bootstrap Argo CD values)
@@ -49,11 +53,7 @@ jobs:
   yamllint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: ibiqlik/action-yamllint@v3
-        with:
-          config_data: |
-            extends: default
-            rules:
-              line-length: disable
-              truthy: disable
+      - uses: actions/checkout@v7
+      # Rules live in .yamllint so CI and local runs agree.
+      - name: yamllint
+        run: pipx run yamllint .

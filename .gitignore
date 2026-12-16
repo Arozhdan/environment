@@ -24,3 +24,7 @@ rendered/
 
 # SOPS: allow only encrypted files in git; pre-commit blocks mistakes
 # (do not add patterns that ignore encrypted YAML)
+
+# Helm charts that `kustomize build --enable-helm` downloads locally
+infra/*/charts/
+apps/*/charts/
