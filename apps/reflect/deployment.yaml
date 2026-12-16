@@ -44,6 +44,13 @@ spec:
           args: [init]
           envFrom:
             - configMapRef: {name: reflect}
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -100,7 +107,6 @@ spec:
             - {name: tmp, mountPath: /tmp}
             - {name: config, mountPath: /config, readOnly: true}
             - {name: git-key, mountPath: /secrets/git, readOnly: true}
-            - {name: gdrive-key, mountPath: /secrets/gdrive, readOnly: true}
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -122,9 +128,3 @@ spec:
             defaultMode: 0440
             items:
               - {key: REFLECT_GIT_SSH_KEY_E8_TEST, path: ssh-key}
-        - name: gdrive-key
-          secret:
-            secretName: reflect-runtime
-            defaultMode: 0440
-            items:
-              - {key: REFLECT_GDRIVE_KEY, path: key.json}
