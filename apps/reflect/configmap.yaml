@@ -1,12 +1,8 @@
 # reflect's settings (README "Configuration" in github.com/Arozhdan/reflect). Secrets are not here:
 # they come from the reflect-runtime Secret (secrets/reflect/).
 #
-# E8 test setup: the library is the scratch repo reflect-library-e8-test, and transcripts come
-# only from a folder on the volume. The switch to the real library follows reflect's README,
-# section 16, step by step. Its pull request changes, all at once: here REFLECT_LIBRARY (a new
-# folder, /data/reflect-library), REFLECT_REMOTE and the sources in config.json; the git-key item
-# in deployment.yaml and cronjob.yaml (REFLECT_GIT_SSH_KEY); suspend: false in cronjob.yaml; and
-# the runtime-revision annotation in deployment.yaml.
+# The library is the owner's Arozhdan/reflect-library, cloned to /data/reflect-library; the
+# transcripts come from the owner's Google Drive folder (reflect README, section 16).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -14,8 +10,8 @@ metadata:
   namespace: reflect
 data:
   REFLECT_CONFIG: /config/config.json
-  REFLECT_LIBRARY: /data/library
-  REFLECT_REMOTE: git@github.com:Arozhdan/reflect-library-e8-test.git
+  REFLECT_LIBRARY: /data/reflect-library
+  REFLECT_REMOTE: git@github.com:Arozhdan/reflect-library.git
   REFLECT_PUSH: "true"
   REFLECT_GDRIVE_KEY_FILE: /secrets/gdrive/key.json
   # ssh gives up on a GitHub that does not answer within about a minute (reflect README, section 14).
@@ -24,5 +20,5 @@ data:
     {
       "timeZone": "Europe/Berlin",
       "language": "English",
-      "sources": [{ "kind": "folder", "name": "e8-test", "path": "/data/e8-transcripts" }]
+      "sources": [{ "kind": "gdrive", "name": "phone", "folderId": "1qCpxxj9SXp-4idV4IBEJYVnL5v1Rhsbx" }]
     }
