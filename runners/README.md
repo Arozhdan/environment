@@ -113,3 +113,20 @@ kubectl -n runners describe resourcequota runners-total
 
 A listener that restarts in a loop usually means wrong App credentials or a
 repository that no longer exists: `kubectl -n arc-systems logs <listener-pod>`.
+
+## Node protection (host config, not in Git)
+
+k3s reads `/etc/rancher/k3s/config.yaml.d/60-runner-headroom.yaml` (root-only,
+added 2026-12-16 for issue #2). It reserves 1 CPU, 2 GiB memory and 4 GiB disk
+for k3s and the OS, and evicts pods before the node runs out:
+
+```yaml
+kubelet-arg:
+  - "kube-reserved=cpu=500m,memory=1Gi,ephemeral-storage=2Gi"
+  - "system-reserved=cpu=500m,memory=1Gi,ephemeral-storage=2Gi"
+  - "eviction-hard=memory.available<1Gi,nodefs.available<10%"
+  - "eviction-minimum-reclaim=memory.available=500Mi"
+```
+
+Allocatable after the change: 15 CPU, about 27.9 GiB. Recreate this file when
+rebuilding the host, then `sudo systemctl restart k3s`.
