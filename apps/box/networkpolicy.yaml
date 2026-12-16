@@ -26,7 +26,8 @@ spec:
         - protocol: TCP
           port: 8787
 ---
-# DNS; HTTPS for Cloudflare Access's signing keys; SSH to GitHub for the content repo.
+# DNS; HTTPS for Cloudflare Access's signing keys and R2; SSH to GitHub for the content repo;
+# Gotenberg inside the namespace.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -59,3 +60,31 @@ spec:
           port: 443
         - protocol: TCP
           port: 22
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: gotenberg
+      ports:
+        - protocol: TCP
+          port: 3000
+---
+# Gotenberg takes requests from box only, and reaches nothing: no egress rule, so the namespace's
+# default deny holds (a document cannot fetch remote content).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gotenberg-allow-box
+  namespace: box
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: gotenberg
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: box
+      ports:
+        - protocol: TCP
+          port: 3000

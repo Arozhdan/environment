@@ -35,7 +35,7 @@ spec:
       containers:
         - name: box
           # Pin by digest after `vp run image` pushes it.
-          image: ghcr.io/arozhdan/box@sha256:e8b5d778931ffaa685753809e8f8ed0c320608aecfa991ef025fecc2f2d073a7
+          image: ghcr.io/arozhdan/box@sha256:046cb48c2159a2d8cffb91a2eb5d5255b34f3e2a2a492b89c0e909ff62cf74bf
           ports:
             - name: http
               containerPort: 8787
@@ -57,6 +57,21 @@ spec:
             - name: BOX_WEBHOOK_SECRET
               valueFrom:
                 secretKeyRef: { name: box-runtime, key: BOX_WEBHOOK_SECRET }
+            # Large files go to R2 (README, Deploy step 4). These four keys must be in box-runtime, or
+            # the pod does not start. To keep files on the volume (/data/blobs) instead, remove all four.
+            # Endpoint and bucket are not secrets.
+            - name: BOX_R2_ENDPOINT
+              value: https://a9c1840b2486da98e292b49e37df8186.r2.cloudflarestorage.com
+            - name: BOX_R2_BUCKET
+              value: box
+            - name: BOX_R2_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef: { name: box-runtime, key: BOX_R2_ACCESS_KEY_ID }
+            - name: BOX_R2_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: { name: box-runtime, key: BOX_R2_SECRET_ACCESS_KEY }
+            - name: BOX_GOTENBERG_URL
+              value: http://gotenberg:3000
           readinessProbe:
             httpGet:
               path: /healthz
