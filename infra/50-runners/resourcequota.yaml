@@ -1,7 +1,9 @@
 # Hard cap for all runners together, so CI can never take the whole host
-# (30 GiB RAM, 16 CPUs). One job pod is at most 3 GiB (runner) + 2 GiB
-# (Docker) = 5 GiB, so this allows 3 jobs at once across every runner set.
-# Extra jobs wait in GitHub's queue until a slot frees up.
+# (16 CPUs, 30 GiB). 8 CPU / 14 GiB stay for the node and other workloads.
+# One job is 2 CPU / 4 GiB, so this allows 4 jobs at once across every
+# runner set. A fifth runner pod is rejected at admission; its job waits in
+# GitHub's queue until a slot frees up. maxRunners alone is not a cap: the
+# sets together can add up past it.
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -9,5 +11,9 @@ metadata:
   namespace: runners
 spec:
   hard:
-    limits.memory: 15Gi
-    limits.cpu: "12"
+    requests.cpu: "8"
+    limits.cpu: "8"
+    requests.memory: 16Gi
+    limits.memory: 16Gi
+    requests.ephemeral-storage: 80Gi
+    limits.ephemeral-storage: 80Gi

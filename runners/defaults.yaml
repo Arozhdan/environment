@@ -1,5 +1,6 @@
 # Helm values shared by every runner set (chart: gha-runner-scale-set).
 # Each file in runners/sets/ adds its own values on top of these.
+# Sizing follows issue #2 (Arozhdan/environment#2).
 
 # Workflows select these runners with `runs-on: homelab`.
 scaleSetLabels:
@@ -15,10 +16,11 @@ controllerServiceAccount:
   name: gha-rs-controller
   namespace: arc-systems
 
-# Docker-in-Docker, so jobs can run `docker build`, `services:` and
-# `container:`.
+# No Docker inside the runner: Docker-in-Docker needs a privileged container,
+# which would give any CI job root on the node. Jobs that build or run images
+# use GitHub-hosted runners (`runs-on: ubuntu-latest`) for now.
 containerMode:
-  type: dind
+  type: ""
 
 template:
   spec:
@@ -26,10 +28,36 @@ template:
       - name: runner
         image: ghcr.io/actions/actions-runner:latest
         command: ["/home/runner/run.sh"]
+        # requests == limits (Guaranteed QoS). The scheduler counts requests,
+        # so a request below what the job really uses lets it overpack the
+        # node. That is how the old runners pinned the node at 99%.
         resources:
           requests:
-            cpu: 500m
-            memory: 1Gi
+            cpu: "2"
+            memory: 4Gi
+            ephemeral-storage: 20Gi
           limits:
-            cpu: "4"
-            memory: 3Gi
+            cpu: "2"
+            memory: 4Gi
+            ephemeral-storage: 20Gi
+        # Tools read the host (16 CPUs, 30 GiB), not the container limit, and
+        # start too many workers. These tell them the real size.
+        env:
+          - name: RUNNER_CPU_LIMIT
+            valueFrom:
+              resourceFieldRef:
+                containerName: runner
+                resource: limits.cpu
+          - name: RUNNER_MEM_LIMIT
+            valueFrom:
+              resourceFieldRef:
+                containerName: runner
+                resource: limits.memory
+          - name: NODE_OPTIONS
+            value: "--max-old-space-size=3072"  # 4 GiB limit minus headroom
+          - name: UV_THREADPOOL_SIZE
+            value: "2"
+          - name: VITEST_MAX_THREADS
+            value: "2"
+          - name: VITEST_MAX_FORKS
+            value: "2"
