@@ -1,6 +1,5 @@
-# Every container in a runner pod gets a memory limit, including the
-# `dind` (Docker) container, which the runner chart gives no resources
-# of its own.
+# Every container in the namespace gets requests and limits, so a runner set
+# can never ship without them. Defaults match runners/defaults.yaml.
 apiVersion: v1
 kind: LimitRange
 metadata:
@@ -11,9 +10,13 @@ spec:
     - type: Container
       default:
         cpu: "2"
-        memory: 2Gi
-      defaultRequest:
-        cpu: 100m
-        memory: 256Mi
-      max:
         memory: 4Gi
+        ephemeral-storage: 20Gi
+      defaultRequest:
+        cpu: "2"
+        memory: 4Gi
+        ephemeral-storage: 20Gi
+      max:
+        cpu: "4"
+        memory: 8Gi
+        ephemeral-storage: 40Gi

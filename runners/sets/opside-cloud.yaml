@@ -2,3 +2,6 @@
 runnerScaleSetName: opside-cloud
 githubConfigUrl: https://github.com/opside-cloud
 githubConfigSecret: arc-app-opside-cloud
+
+# The organization runs more CI than any personal repository.
+maxRunners: 4

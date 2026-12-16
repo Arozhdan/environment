@@ -18,6 +18,11 @@ configs:
     # Set true only if TLS terminates before Argo CD (e.g. reverse proxy only).
     server.insecure: true
   cm:
+    # Track resources by annotation, not by the app.kubernetes.io/instance
+    # label. Controllers copy labels onto resources they create (the ARC
+    # listener Role and RoleBinding), and label tracking then claims those
+    # as extraneous and keeps the app OutOfSync.
+    application.resourceTrackingMethod: annotation
     # Required for Kustomize with helmCharts: in each infra/*/ overlay.
     kustomize.buildOptions: "--load-restrictor LoadRestrictionsNone --enable-helm"
     # Optional: public URL if you expose the UI (Tailscale DNS, internal LB, etc.)

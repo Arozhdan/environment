@@ -16,8 +16,20 @@ cloud runners without a code change, set the repository variable `RUNNER`
 `RUNNER=ubuntu-latest` or `RUNNER=ubicloud-standard-8`. Delete the variable to
 come back to the homelab.
 
-Jobs can use Docker (`docker build`, `services:`, `container:`): every runner
-pod has a Docker-in-Docker sidecar.
+The runners have **no Docker**. Docker-in-Docker needs a privileged container,
+which would give any CI job root on the node. Keep jobs that run `docker build`,
+`services:` or `container:` on GitHub-hosted runners:
+
+```yaml
+jobs:
+  test:
+    runs-on: ${{ vars.RUNNER || 'homelab' }}
+  image:
+    runs-on: ubuntu-latest
+```
+
+A separate runner set for image builds, using rootless BuildKit, is planned in
+issue #2 but not built.
 
 ## Add a repository
 
@@ -50,11 +62,18 @@ example `maxRunners: 4`.
 
 | Where | Limit |
 |---|---|
-| `runners/defaults.yaml` | runner container: 3 GiB, 4 CPU; at most 2 jobs per set |
-| `infra/50-runners/limitrange.yaml` | Docker container: 2 GiB, 2 CPU |
-| `infra/50-runners/resourcequota.yaml` | all runners together: 15 GiB, 12 CPU (3 jobs at once) |
+| `runners/defaults.yaml` | one job: 2 CPU, 4 GiB, 20 GiB disk (requests equal limits); at most 2 jobs per set, 4 for `opside-cloud` |
+| `infra/50-runners/limitrange.yaml` | defaults for any container without its own values; at most 4 CPU, 8 GiB per container |
+| `infra/50-runners/resourcequota.yaml` | all runners together: 8 CPU, 16 GiB, 80 GiB disk (4 jobs at once) |
 
-A job over the total waits in GitHub's queue until a slot frees up.
+A job over the total waits in GitHub's queue until a slot frees up. The other
+8 CPU / 14 GiB of the host stay for the node and the other workloads.
+
+Requests equal limits on purpose: the scheduler only counts requests, and
+requests below real use let it overpack the node. The pod also sets
+`NODE_OPTIONS`, `UV_THREADPOOL_SIZE` and `VITEST_MAX_*`, because Node, Vitest
+and friends read the host's 16 CPUs, not the container's 2. Repositories should
+also cap workers in their own test config.
 
 ## Layout
 

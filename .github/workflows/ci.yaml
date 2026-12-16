@@ -11,14 +11,22 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    # Homelab runners (runners/README.md). Set the repository variable
+    # RUNNER=ubuntu-latest to use GitHub-hosted runners instead.
+    runs-on: ${{ vars.RUNNER || 'homelab' }}
     steps:
       - uses: actions/checkout@v7
+
+      # Install tools to ~/.local/bin, so no step needs sudo on the runner.
+      - name: Tool directory
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Install kubeconform
         run: |
           curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
-          sudo mv kubeconform /usr/local/bin/
+          mv kubeconform "$HOME/.local/bin/"
 
       - name: Install Helm (for kustomize --enable-helm)
         uses: azure/setup-helm@v4
@@ -32,7 +40,7 @@ jobs:
           KUSTOMIZE_VERSION: v5.8.3
         run: |
           curl -fsSL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | tar xz
-          sudo mv kustomize /usr/local/bin/
+          mv kustomize "$HOME/.local/bin/"
 
       - name: SOPS secrets layout check
         run: bash scripts/check-sops.sh
@@ -51,9 +59,12 @@ jobs:
           helm lint argo-cd -f bootstrap/argocd/values.yaml
 
   yamllint:
-    runs-on: ubuntu-latest
+    # Homelab runners (runners/README.md). Set the repository variable
+    # RUNNER=ubuntu-latest to use GitHub-hosted runners instead.
+    runs-on: ${{ vars.RUNNER || 'homelab' }}
     steps:
       - uses: actions/checkout@v7
       # Rules live in .yamllint so CI and local runs agree.
+      - uses: astral-sh/setup-uv@v7
       - name: yamllint
-        run: pipx run yamllint .
+        run: uvx yamllint .

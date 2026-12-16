@@ -3,5 +3,5 @@ kind: Namespace
 metadata:
   name: runners
   labels:
-    # Docker-in-Docker needs a privileged container.
-    pod-security.kubernetes.io/enforce: privileged
+    # No privileged containers: runners have no Docker-in-Docker.
+    pod-security.kubernetes.io/enforce: baseline
