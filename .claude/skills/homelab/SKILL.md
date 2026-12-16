@@ -22,13 +22,13 @@ To add or rotate a value:
    `rex run --split=below --ratio 30 -- bash -c 'cd ~/environment && scripts/secret.sh set <app> <KEY>; read -p "Enter to close"'`
    Add `--secret NAME` when the app has several Secrets, `--from-file PATH` for PEM keys or JSON.
 3. Wait until `git status` shows the changed `secrets/<app>/` file, then commit, PR, merge.
-4. Done when `kubectl -n <ns> get sopssecret` shows `Healthy` and the Secret's `resourceVersion` changed. Pods read env only at start: bump the app's `<app>/runtime-revision` pod annotation (see `apps/folio/deployment.yaml`) in the same PR, or restart the Deployment.
+4. Done when `kubectl -n <ns> get sopssecret` shows `Healthy` and the Secret's `resourceVersion` changed. Pods read env only at start: bump the app's `<app>/runtime-revision` pod annotation (see `apps/box/deployment.yaml`) in the same PR, or restart the Deployment.
 
 `scripts/secret.sh --help` covers creating a new app's secret folder and removing keys.
 
 ## Deploying an app
 
-Copy `apps/folio/` as the template: namespace with `restricted` pod security, Deployment, Service, Ingress on `<name>.stagy.dev` with no `tls` section, NetworkPolicy. Cloudflare terminates TLS and the tunnel already routes `*.stagy.dev` to ingress-nginx over HTTP, so DNS, certificates and cloudflared need no change. Images are pinned by digest. Removing `apps/<name>/` deletes the app, its namespace and its volumes (no backup).
+Copy `apps/box/` as the template (drop what an app does not need: the Gotenberg deployment, the sites ingress, the init container): namespace with `restricted` pod security, Deployment, Service, Ingress on `<name>.stagy.dev` with no `tls` section, NetworkPolicy. Cloudflare terminates TLS and the tunnel already routes `*.stagy.dev` to ingress-nginx over HTTP, so DNS, certificates and cloudflared need no change. Images are pinned by digest. Removing `apps/<name>/` deletes the app, its namespace and its volumes (no backup).
 
 Done when `kubectl -n argocd get app app-<name>` is `Synced Healthy` and the URL answers.
 
