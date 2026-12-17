@@ -21,7 +21,7 @@ spec:
       annotations:
         # Env comes from the reflect-runtime Secret and the reflect ConfigMap, which do not restart
         # the pod when they change. Bump this whenever either changes.
-        reflect/runtime-revision: "2"
+        reflect/runtime-revision: "3"
     spec:
       # The Service would inject REFLECT_MCP_PORT=tcp://..., which reflect reads as its port.
       enableServiceLinks: false
@@ -40,7 +40,7 @@ spec:
       initContainers:
         # Clones the library when /data/library is missing, else does nothing.
         - name: init
-          image: ghcr.io/arozhdan/reflect@sha256:c2f6019e771ad53e966cc7d88587557b34a242bcd6b50619782b1bdbeda83c2d
+          image: ghcr.io/arozhdan/reflect@sha256:eb919c57189c78dd3cc1b3e96c1fd12f0abed60ab7dbc11cb233d1e055983d84
           args: [init]
           envFrom:
             - configMapRef: {name: reflect}
@@ -63,7 +63,7 @@ spec:
             - {name: git-key, mountPath: /secrets/git, readOnly: true}
       containers:
         - name: mcp
-          image: ghcr.io/arozhdan/reflect@sha256:c2f6019e771ad53e966cc7d88587557b34a242bcd6b50619782b1bdbeda83c2d
+          image: ghcr.io/arozhdan/reflect@sha256:eb919c57189c78dd3cc1b3e96c1fd12f0abed60ab7dbc11cb233d1e055983d84
           args: [mcp]
           ports:
             - name: http
@@ -78,6 +78,9 @@ spec:
             - name: REFLECT_MCP_TOKEN
               valueFrom:
                 secretKeyRef: {name: reflect-runtime, key: REFLECT_MCP_TOKEN}
+            - name: REFLECT_CALENDAR_SECRET
+              valueFrom:
+                secretKeyRef: {name: reflect-runtime, key: REFLECT_CALENDAR_SECRET}
             - name: CLAUDE_CODE_OAUTH_TOKEN
               valueFrom:
                 secretKeyRef: {name: reflect-runtime, key: CLAUDE_CODE_OAUTH_TOKEN}
