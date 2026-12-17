@@ -50,7 +50,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: init
-              image: ghcr.io/arozhdan/reflect@sha256:3037fe534318125f8c39297a38b5783a3534fac647f978d43b7b93f6cc7fcfc1
+              image: ghcr.io/arozhdan/reflect@sha256:fcfd9ebf5cfb88426ec9d436479288fa6156f99f57f6be929468181084fe55b8
               args: [init]
               envFrom:
                 - configMapRef: {name: reflect}
@@ -73,7 +73,7 @@ spec:
                 - {name: git-key, mountPath: /secrets/git, readOnly: true}
           containers:
             - name: garden
-              image: ghcr.io/arozhdan/reflect@sha256:3037fe534318125f8c39297a38b5783a3534fac647f978d43b7b93f6cc7fcfc1
+              image: ghcr.io/arozhdan/reflect@sha256:fcfd9ebf5cfb88426ec9d436479288fa6156f99f57f6be929468181084fe55b8
               args: [garden]
               envFrom:
                 - configMapRef: {name: reflect}
