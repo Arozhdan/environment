@@ -20,5 +20,6 @@ data:
     {
       "timeZone": "Europe/Berlin",
       "language": "English",
+      "ownerNames": ["Arik", "Arozhdan", "Арождан", "Арик", "Aron", "Арон", "Baibussynov", "Байбусынов"],
       "sources": [{ "kind": "gdrive", "name": "phone", "folderId": "1qCpxxj9SXp-4idV4IBEJYVnL5v1Rhsbx" }]
     }
