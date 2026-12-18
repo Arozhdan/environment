@@ -1,0 +1,88 @@
+# Pockets, the owner's money book: the web app, its API and the MCP server for Claude in one server
+# (github.com/Arozhdan/pockets). New shops are sorted by claude -p runs inside this pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pockets
+  namespace: pockets
+  labels:
+    app.kubernetes.io/name: pockets
+spec:
+  # One writer for one SQLite file.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pockets
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pockets
+      annotations:
+        # The secret does not restart the pod when it changes. Bump this then.
+        pockets/runtime-revision: "1"
+    spec:
+      # The Service would set POCKETS_PORT=tcp://..., which the server reads as its port.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # The pause container is pid 1 and reaps a claude that is stopped at its time limit.
+      shareProcessNamespace: true
+      imagePullSecrets:
+        - name: pockets-ghcr
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pockets
+          image: ghcr.io/arozhdan/pockets@sha256:a6e2f60d09d87643d1597b2a87f84a8d9fb83f4983547a24e9731248dd279ce3
+          ports:
+            - name: http
+              containerPort: 4880
+          env:
+            - name: POCKETS_TIME_ZONE
+              value: Europe/Berlin
+            # Both from the Cloudflare Access application. Neither is a secret.
+            - name: POCKETS_ACCESS_TEAM_DOMAIN
+              value: arozhdan.cloudflareaccess.com
+            - name: POCKETS_ACCESS_AUD
+              value: SET-ME
+            - name: POCKETS_TOKEN_SHA256
+              valueFrom:
+                secretKeyRef: {name: pockets-runtime, key: POCKETS_TOKEN_SHA256}
+            - name: CLAUDE_CODE_OAUTH_TOKEN
+              valueFrom:
+                secretKeyRef: {name: pockets-runtime, key: CLAUDE_CODE_OAUTH_TOKEN}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pockets-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
