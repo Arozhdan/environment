@@ -22,7 +22,7 @@ spec:
       annotations:
         # Env comes from the daylight-runtime Secret, which does not restart the pod when it
         # changes. Bump this whenever that Secret changes.
-        daylight/runtime-revision: "1"
+        daylight/runtime-revision: "2"
     spec:
       # The Service would inject DAYLIGHT_PORT=tcp://..., which daylight reads as its port.
       enableServiceLinks: false
@@ -41,7 +41,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: daylight
-          image: ghcr.io/arozhdan/daylight@sha256:f8771ce196f59a87e361b73ae7fc4735d013f746c927842142cebcf9ef1cea51
+          image: ghcr.io/arozhdan/daylight@sha256:32a115abc61c548827008ca1619fa185880bc9acc62945b3d8d4a0d3a64854ab
           ports:
             - name: http
               containerPort: 8787
@@ -63,6 +63,13 @@ spec:
             - name: CLAUDE_CODE_OAUTH_TOKEN
               valueFrom:
                 secretKeyRef: {name: daylight-runtime, key: CLAUDE_CODE_OAUTH_TOKEN}
+            # Claude's connector sends it with every request to /mcp.
+            - name: DAYLIGHT_MCP_TOKEN
+              valueFrom:
+                secretKeyRef: {name: daylight-runtime, key: DAYLIGHT_MCP_TOKEN}
+            # Where a Reflect note that Claude links can be opened.
+            - name: DAYLIGHT_NOTES_URL
+              value: https://github.com/Arozhdan/reflect-library/blob/main
             # Until both keys are in the Secret, nightly copies stay on the volume only.
             - name: DAYLIGHT_R2_ACCESS_KEY_ID
               valueFrom:
