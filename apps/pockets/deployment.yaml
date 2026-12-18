@@ -50,7 +50,7 @@ spec:
             - name: POCKETS_ACCESS_TEAM_DOMAIN
               value: arozhdan.cloudflareaccess.com
             - name: POCKETS_ACCESS_AUD
-              value: SET-ME
+              value: 18f37dd1b4f502e23c3e92e0c06b91b51040f07524f10473d719bce38e843c0f
             - name: POCKETS_TOKEN_SHA256
               valueFrom:
                 secretKeyRef: {name: pockets-runtime, key: POCKETS_TOKEN_SHA256}
