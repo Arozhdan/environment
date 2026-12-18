@@ -21,7 +21,7 @@ spec:
         app.kubernetes.io/name: pockets
       annotations:
         # The secret does not restart the pod when it changes. Bump this then.
-        pockets/runtime-revision: "1"
+        pockets/runtime-revision: "2"
     spec:
       # The Service would set POCKETS_PORT=tcp://..., which the server reads as its port.
       enableServiceLinks: false
@@ -39,7 +39,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: pockets
-          image: ghcr.io/arozhdan/pockets@sha256:a6e2f60d09d87643d1597b2a87f84a8d9fb83f4983547a24e9731248dd279ce3
+          image: ghcr.io/arozhdan/pockets@sha256:a6250871a1688dc9f96ad28bc24adc735a6808ddf7f888a8f26a1679a023035e
           ports:
             - name: http
               containerPort: 4880
