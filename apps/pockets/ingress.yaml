@@ -1,0 +1,28 @@
+# Cloudflare terminates TLS and the tunnel reaches ingress-nginx over HTTP. Cloudflare Access guards
+# the host, with bypasses for /mcp and /agent/*, which check the bearer token themselves.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pockets
+  namespace: pockets
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    # The largest body the server takes is a statement of 8 MB.
+    nginx.ingress.kubernetes.io/proxy-body-size: 8m
+    # A first import can sort hundreds of shops. Cloudflare's own limit is 100 s.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    # MCP answers may stream (text/event-stream).
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: pockets.stagy.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: pockets
+                port:
+                  number: 80

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: pockets
+  namespace: pockets
+spec:
+  selector:
+    app.kubernetes.io/name: pockets
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
