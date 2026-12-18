@@ -1,0 +1,103 @@
+# Daylight, the owner's planner: the Telegram bot, the Mini App and its API in one server
+# (github.com/Arozhdan/daylight). A new task is split by one claude -p run inside this pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: daylight
+  namespace: daylight
+  labels:
+    app.kubernetes.io/name: daylight
+spec:
+  # One server only: it keeps the plan in one SQLite file.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: daylight
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: daylight
+      annotations:
+        # Env comes from the daylight-runtime Secret, which does not restart the pod when it
+        # changes. Bump this whenever that Secret changes.
+        daylight/runtime-revision: "1"
+    spec:
+      # The Service would inject DAYLIGHT_PORT=tcp://..., which daylight reads as its port.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # The pause container is pid 1 and reaps a claude killed at its time limit.
+      shareProcessNamespace: true
+      imagePullSecrets:
+        - name: daylight-ghcr
+      securityContext:
+        runAsNonRoot: true
+        # Not 1000, the homelab owner's own uid (a `pkill -f` by that user would reach this pod).
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: daylight
+          image: ghcr.io/arozhdan/daylight@sha256:c1bec4d67dd2f53493ee3f0db6cc20711b4275e923292782fef7111148b82e2e
+          ports:
+            - name: http
+              containerPort: 8787
+          env:
+            - name: DAYLIGHT_URL
+              value: https://daylight.stagy.dev
+            - name: DAYLIGHT_ZONE
+              value: Europe/Berlin
+            - name: DAYLIGHT_R2_ENDPOINT
+              value: https://a9c1840b2486da98e292b49e37df8186.r2.cloudflarestorage.com
+            - name: DAYLIGHT_R2_BUCKET
+              value: daylight-backup
+            - name: TELEGRAM_BOT_TOKEN
+              valueFrom:
+                secretKeyRef: {name: daylight-runtime, key: TELEGRAM_BOT_TOKEN}
+            - name: DAYLIGHT_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef: {name: daylight-runtime, key: DAYLIGHT_WEBHOOK_SECRET}
+            - name: CLAUDE_CODE_OAUTH_TOKEN
+              valueFrom:
+                secretKeyRef: {name: daylight-runtime, key: CLAUDE_CODE_OAUTH_TOKEN}
+            # Until both keys are in the Secret, nightly copies stay on the volume only.
+            - name: DAYLIGHT_R2_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef: {name: daylight-runtime, key: DAYLIGHT_R2_ACCESS_KEY_ID, optional: true}
+            - name: DAYLIGHT_R2_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: {name: daylight-runtime, key: DAYLIGHT_R2_SECRET_ACCESS_KEY, optional: true}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: daylight-data
+        # HOME: Claude Code's own files. Nothing here must last.
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
