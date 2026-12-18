@@ -1,0 +1,13 @@
+# The database. Tasks exist only here, so every night daylight copies it to a private R2 bucket, and
+# to /data/backups (docs/operations.md in github.com/Arozhdan/daylight has the restore steps).
+# Deleting this volume loses everything since the last copy.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: daylight-data
+  namespace: daylight
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi

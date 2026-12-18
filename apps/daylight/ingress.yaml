@@ -1,0 +1,24 @@
+# Cloudflare terminates TLS and the tunnel reaches ingress-nginx over HTTP. No Cloudflare Access:
+# Telegram opens the Mini App and calls the webhook itself. daylight checks Telegram's signature
+# and the owner's account on every request to /api, and a secret header on /hooks/telegram.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: daylight
+  namespace: daylight
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    nginx.ingress.kubernetes.io/proxy-body-size: 2m
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: daylight.stagy.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: daylight
+                port:
+                  number: 80
