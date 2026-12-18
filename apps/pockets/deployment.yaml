@@ -39,7 +39,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: pockets
-          image: ghcr.io/arozhdan/pockets@sha256:ac719a4a8f86ab15c1d0fc6902b7ccf4532c96f0070e237a92b5940fd46bca5e
+          image: ghcr.io/arozhdan/pockets@sha256:38b6475aa7993262be30d946fe6fed8c18be92d2d922040fdb9568f774116c1d
           ports:
             - name: http
               containerPort: 4880
