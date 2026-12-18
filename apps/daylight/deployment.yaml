@@ -41,7 +41,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: daylight
-          image: ghcr.io/arozhdan/daylight@sha256:32a115abc61c548827008ca1619fa185880bc9acc62945b3d8d4a0d3a64854ab
+          image: ghcr.io/arozhdan/daylight@sha256:5c5cd32366c27bfc133fc190867754cde2923406e739d2c36696241aaf5e75f1
           ports:
             - name: http
               containerPort: 8787
