@@ -41,7 +41,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: daylight
-          image: ghcr.io/arozhdan/daylight@sha256:9ca682d876b9feb04f1738ebe8376935dbef0032b74669f71d20c783d416a55c
+          image: ghcr.io/arozhdan/daylight@sha256:53e7658ef255b429d558d0e791d287448c6757bf6ace044ab3603ebfc634797f
           ports:
             - name: http
               containerPort: 8787
@@ -67,6 +67,10 @@ spec:
             - name: DAYLIGHT_MCP_TOKEN
               valueFrom:
                 secretKeyRef: {name: daylight-runtime, key: DAYLIGHT_MCP_TOKEN}
+            # The secret part of the calendar link. Without it there is no calendar.
+            - name: DAYLIGHT_CALENDAR_SECRET
+              valueFrom:
+                secretKeyRef: {name: daylight-runtime, key: DAYLIGHT_CALENDAR_SECRET, optional: true}
             # Where a Reflect note that Claude links can be opened.
             - name: DAYLIGHT_NOTES_URL
               value: https://github.com/Arozhdan/reflect-library/blob/main
