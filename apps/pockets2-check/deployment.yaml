@@ -40,10 +40,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: pockets2-check
-          # PLACEHOLDER, NOT A REAL DIGEST: no image exists yet, and this one cannot be pulled.
-          # Put the digest that the delivery workflow of pockets2 prints here before the merge.
-          # It is always the same digest as in apps/pockets2.
-          image: ghcr.io/arozhdan/pockets2@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          # Always the same digest as in apps/pockets2.
+          image: ghcr.io/arozhdan/pockets2@sha256:ceb6d11465605e59bcb322f3dd6bf6e057ff14d465c1a559a61b546d43545de5
           ports:
             - name: http
               containerPort: 3000
