@@ -1,0 +1,93 @@
+# Pockets 2, the owner's money app: the server and the built web in one image
+# (github.com/Arozhdan/pockets2). The database is one SQLite file on the volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pockets2
+  namespace: pockets2
+  labels:
+    app.kubernetes.io/name: pockets2
+spec:
+  # One writer for one SQLite file: one replica, and the old pod stops before the new one starts.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pockets2
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pockets2
+      annotations:
+        # Env comes from the pockets2-runtime Secret, which does not restart the pod when it
+        # changes. Bump this whenever that Secret changes.
+        pockets2/runtime-revision: "1"
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: pockets2-ghcr
+      securityContext:
+        runAsNonRoot: true
+        # Not 1000, the homelab owner's own uid.
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pockets2
+          # The image of commit 98bdb7c of pockets2, as its delivery workflow printed it. A deploy
+          # puts a new digest here and in apps/pockets2-check.
+          image: ghcr.io/arozhdan/pockets2@sha256:ceb6d11465605e59bcb322f3dd6bf6e057ff14d465c1a559a61b546d43545de5
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+            - name: POCKETS2_DATABASE
+              value: /data/pockets2.sqlite
+            # A passkey belongs to this address.
+            - name: POCKETS2_ADDRESS
+              value: https://pockets2.stagy.dev
+            - name: POCKETS2_TIME_ZONE
+              value: Europe/Prague
+            # Check mode adds routes that end a login and force a crash. Never on here.
+            - name: POCKETS2_CHECK_MODE
+              value: "off"
+            # The secret that signs the session cookie. The owner sets it with scripts/secret.sh.
+            - name: POCKETS2_SESSION_SECRET
+              valueFrom:
+                secretKeyRef: {name: pockets2-runtime, key: POCKETS2_SESSION_SECRET}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pockets2-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

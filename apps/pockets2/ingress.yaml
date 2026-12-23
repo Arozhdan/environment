@@ -1,0 +1,22 @@
+# Cloudflare terminates TLS and the tunnel reaches ingress-nginx over HTTP. No Cloudflare Access
+# rule covers this host: the app has its own login, with a password and passkeys.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pockets2
+  namespace: pockets2
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: pockets2.stagy.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: pockets2
+                port:
+                  number: 80
