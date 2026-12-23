@@ -1,0 +1,11 @@
+# No rule allows anything: nothing in the cluster reaches this app and it can call nothing. It
+# has no Service and no Ingress either. It is reached with a port forward of kubectl, which
+# enters the pod directly.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pockets2-check-default-deny
+  namespace: pockets2-check
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

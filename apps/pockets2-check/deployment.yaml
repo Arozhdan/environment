@@ -1,0 +1,98 @@
+# The check copy of Pockets 2: the same image as apps/pockets2 with check mode on, for the
+# checks of a release. It holds no real data. It has no Service and no Ingress, so it has no
+# address, public or inside the cluster. Reach it from the homelab machine with
+#   kubectl -n pockets2-check port-forward deploy/pockets2-check 4790:3000
+# and open http://localhost:4790.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pockets2-check
+  namespace: pockets2-check
+  labels:
+    app.kubernetes.io/name: pockets2-check
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pockets2-check
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pockets2-check
+      annotations:
+        # Env comes from the pockets2-check-runtime Secret, which does not restart the pod when
+        # it changes. Bump this whenever that Secret changes.
+        pockets2-check/runtime-revision: "1"
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: pockets2-check-ghcr
+      securityContext:
+        runAsNonRoot: true
+        # Not 1000, the homelab owner's own uid.
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pockets2-check
+          # PLACEHOLDER, NOT A REAL DIGEST: no image exists yet, and this one cannot be pulled.
+          # Put the digest that the delivery workflow of pockets2 prints here before the merge.
+          # It is always the same digest as in apps/pockets2.
+          image: ghcr.io/arozhdan/pockets2@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+            - name: POCKETS2_DATABASE
+              value: /data/pockets2.sqlite
+            # The address of the port forward. A passkey works on localhost.
+            - name: POCKETS2_ADDRESS
+              value: http://localhost:4790
+            - name: POCKETS2_TIME_ZONE
+              value: Europe/Prague
+            - name: POCKETS2_CHECK_MODE
+              value: "on"
+            # Its own secret, not the one of apps/pockets2. The owner sets it with
+            # scripts/secret.sh.
+            - name: POCKETS2_SESSION_SECRET
+              valueFrom:
+                secretKeyRef: {name: pockets2-check-runtime, key: POCKETS2_SESSION_SECRET}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        # Not a volume claim: the data lives as long as the pod. A deploy makes a new pod, so
+        # the data is gone with each deploy. A restart of the process inside the pod keeps it.
+        - name: data
+          emptyDir:
+            sizeLimit: 256Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
