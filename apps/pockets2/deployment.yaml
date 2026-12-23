@@ -1,5 +1,6 @@
 # Pockets 2, the owner's money app: the server and the built web in one image
-# (github.com/Arozhdan/pockets2). The database is one SQLite file on the volume.
+# (github.com/Arozhdan/pockets2). The database is one SQLite file on the volume. New shops are
+# sorted by runs of the Claude Code program inside this pod.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -22,10 +23,13 @@ spec:
       annotations:
         # Env comes from the pockets2-runtime Secret, which does not restart the pod when it
         # changes. Bump this whenever that Secret changes.
-        pockets2/runtime-revision: "1"
+        pockets2/runtime-revision: "2"
     spec:
       enableServiceLinks: false
       automountServiceAccountToken: false
+      # The pause container is pid 1 and reaps a Claude Code program that is stopped at its time
+      # limit.
+      shareProcessNamespace: true
       imagePullSecrets:
         - name: pockets2-ghcr
       securityContext:
@@ -61,6 +65,18 @@ spec:
             - name: POCKETS2_SESSION_SECRET
               valueFrom:
                 secretKeyRef: {name: pockets2-runtime, key: POCKETS2_SESSION_SECRET}
+            # The sorter asks Claude for the category of a shop the app never saw. `off` turns it
+            # off, and the app then asks the owner about every new shop.
+            - name: POCKETS2_SORTER
+              value: claude
+            # The model the sorter asks. One line to change.
+            - name: POCKETS2_MODEL
+              value: claude-sonnet-5-6
+            # The token of the owner's Claude plan, which the Claude Code program reads. The owner
+            # sets it with scripts/secret.sh.
+            - name: CLAUDE_CODE_OAUTH_TOKEN
+              valueFrom:
+                secretKeyRef: {name: pockets2-runtime, key: CLAUDE_CODE_OAUTH_TOKEN}
           readinessProbe:
             httpGet: {path: /health, port: http}
             initialDelaySeconds: 3
@@ -75,7 +91,8 @@ spec:
               memory: 128Mi
             limits:
               cpu: "1"
-              memory: 512Mi
+              # The Claude Code program runs in this container beside the server.
+              memory: 2Gi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -88,6 +105,7 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: pockets2-data
+        # The home of the Claude Code program, which writes its own files here.
         - name: tmp
           emptyDir:
-            sizeLimit: 64Mi
+            sizeLimit: 1Gi
