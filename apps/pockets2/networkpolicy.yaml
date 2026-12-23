@@ -7,9 +7,7 @@ spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
 ---
-# Requests come from ingress-nginx only. There is no egress rule, so the default deny holds and
-# the app can call nothing, not even DNS. A later version of the app that reads rates or calls
-# a model needs a rule here first.
+# Requests come from ingress-nginx only.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -28,3 +26,46 @@ spec:
       ports:
         - protocol: TCP
           port: 3000
+---
+# The app reads exchange rates from api.frankfurter.dev once an hour. It needs DNS for the name
+# and HTTPS for the call. A NetworkPolicy of this cluster cannot name a host, and the source
+# stands behind a network whose addresses change, so the rule allows port 443 to public
+# addresses only. Everything else stays denied: no other port, and no address inside the
+# cluster or the home network.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pockets2-allow-rates-egress
+  namespace: pockets2
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: pockets2
+  policyTypes: [Egress]
+  egress:
+    # DNS, to the cluster's own resolver only.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # HTTPS to public addresses.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
