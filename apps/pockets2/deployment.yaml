@@ -44,7 +44,7 @@ spec:
         - name: pockets2
           # The image of commit 98bdb7c of pockets2, as its delivery workflow printed it. A deploy
           # puts a new digest here and in apps/pockets2-check.
-          image: ghcr.io/arozhdan/pockets2@sha256:a2743c5ade9b197e7c6508fcf6c7b1f1f7feea8aea476e7976e5e8c0740f6963
+          image: ghcr.io/arozhdan/pockets2@sha256:effb9493c52f03597e52071f78ebdb695124028695ab55aba195771e4c5e7032
           ports:
             - name: http
               containerPort: 3000
