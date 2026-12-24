@@ -7,6 +7,8 @@ metadata:
   namespace: pockets2
   annotations:
     nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    # A statement file of up to 5 MB travels as base64 text, about 6.8 MB. The nginx default is 1 MB.
+    nginx.ingress.kubernetes.io/proxy-body-size: 8m
 spec:
   ingressClassName: nginx
   rules:
