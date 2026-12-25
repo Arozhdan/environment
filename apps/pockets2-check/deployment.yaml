@@ -41,7 +41,7 @@ spec:
       containers:
         - name: pockets2-check
           # Always the same digest as in apps/pockets2.
-          image: ghcr.io/arozhdan/pockets2@sha256:effb9493c52f03597e52071f78ebdb695124028695ab55aba195771e4c5e7032
+          image: ghcr.io/arozhdan/pockets2@sha256:8d2c23f23ee56fe404e40a95750f9d698cbaef552addb003f015fa362b80c9dd
           ports:
             - name: http
               containerPort: 3000
