@@ -1,0 +1,72 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: image-builder-default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Builds come from the runner pods of the repositories named here only. The connection has no
+# password, so this rule is what keeps everyone else out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: image-builder-allow-runners
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: image-builder
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: runners
+          podSelector:
+            matchExpressions:
+              - key: actions.github.com/scale-set-name
+                operator: In
+                values: [arozhdan-pockets2]
+      ports:
+        - protocol: TCP
+          port: 1234
+---
+# A build downloads base images and packages, and pushes the image. It needs DNS, and the web at
+# public addresses only: nothing inside the cluster or the home network. Port 80 is for the
+# package lists of Debian, which are signed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: image-builder-allow-web-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: image-builder
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443

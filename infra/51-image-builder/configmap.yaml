@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: image-builder
+data:
+  # The image of BuildKit runs as uid 1000, which on this host is the owner's own login. These
+  # three files give the builder a user of its own, and a range of ids for the users inside a build.
+  passwd: |
+    root:x:0:0:root:/root:/bin/sh
+    builder:x:10002:10002::/tmp:/bin/sh
+  subid: |
+    builder:1000000:65536
+  buildkitd.toml: |
+    [worker.oci]
+      enabled = true
+      gc = true
+      # The layers kept between builds.
+      maxUsedSpace = "15GB"
+    [worker.containerd]
+      enabled = false

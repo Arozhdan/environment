@@ -17,19 +17,29 @@ cloud runners without a code change, set the repository variable `RUNNER`
 come back to the homelab.
 
 The runners have **no Docker**. Docker-in-Docker needs a privileged container,
-which would give any CI job root on the node. Keep jobs that run `docker build`,
-`services:` or `container:` on GitHub-hosted runners:
+which would give any CI job root on the node. A job cannot use `docker run`,
+`services:` or `container:`. It can build an image, see below.
+
+## Build images
+
+`infra/51-image-builder/` runs BuildKit in rootless mode. A job on a runner
+sends its build there with the Docker client that the runner image has:
 
 ```yaml
-jobs:
-  test:
-    runs-on: ${{ vars.RUNNER || 'homelab' }}
-  image:
-    runs-on: ubuntu-latest
+- uses: docker/setup-buildx-action@v3
+  with:
+    driver: remote
+    endpoint: tcp://image-builder.image-builder.svc:1234
 ```
 
-A separate runner set for image builds, using rootless BuildKit, is planned in
-issue #2 but not built.
+The job logs in to the registry with its own `GITHUB_TOKEN`, so the builder
+holds no secret. Only the runner sets named in
+`infra/51-image-builder/networkpolicy.yaml` reach the builder. To let another
+repository build, add its set there.
+
+The builder may use 2 CPU / 4 GiB. The job that waits for it holds a runner
+slot of the same size and hardly uses it, so a build stays inside the limits
+below.
 
 ## Add a repository
 
@@ -62,7 +72,7 @@ example `maxRunners: 4`.
 
 | Where | Limit |
 |---|---|
-| `runners/defaults.yaml` | one job: 2 CPU, 4 GiB, 20 GiB disk (requests equal limits); at most 2 jobs per set, 4 for `opside-cloud` |
+| `runners/defaults.yaml` | one job: 2 CPU, 4 GiB, 20 GiB disk (requests equal limits); at most 2 jobs per set, 3 for `arozhdan-pockets2`, 4 for `opside-cloud` |
 | `infra/50-runners/limitrange.yaml` | defaults for any container without its own values; at most 4 CPU, 8 GiB per container |
 | `infra/50-runners/resourcequota.yaml` | all runners together: 8 CPU, 16 GiB, 80 GiB disk (4 jobs at once) |
 
@@ -81,6 +91,7 @@ also cap workers in their own test config.
 |---|---|
 | `infra/35-arc-controller/` | ARC controller (namespace `arc-systems`) |
 | `infra/50-runners/` | namespace `runners` with the resource caps |
+| `infra/51-image-builder/` | BuildKit, which builds images for the jobs |
 | `runners/defaults.yaml` | Helm values shared by every set |
 | `runners/sets/*.yaml` | one runner set per file |
 | `clusters/homelab-staging/appset-runners.yaml` | turns each set file into an Argo CD Application |
