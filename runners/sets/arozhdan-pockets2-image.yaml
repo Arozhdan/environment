@@ -1,0 +1,14 @@
+# The release image of github.com/Arozhdan/pockets2, and nothing else. Only this
+# set reaches the builder (infra/51-image-builder/networkpolicy.yaml). The checks
+# run code of packages that nobody here has read, so they stay out of the builder
+# that makes the release image.
+runnerScaleSetName: arozhdan-pockets2-image
+githubConfigUrl: https://github.com/Arozhdan/pockets2
+githubConfigSecret: arc-app-arozhdan
+
+# Its own label, so no job lands here by `runs-on: homelab`.
+scaleSetLabels:
+  - homelab-image
+
+# One image at a time.
+maxRunners: 1

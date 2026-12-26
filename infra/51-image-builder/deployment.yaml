@@ -60,9 +60,8 @@ spec:
             periodSeconds: 60
             timeoutSeconds: 30
             failureThreshold: 5
-          # Idle it needs next to nothing. While it builds, the job that waits for it holds a
-          # runner slot of 2 CPU / 4 GiB in the quota of `runners` and hardly uses it. The limit
-          # here is that same size, so a build stays inside what is set aside for CI.
+          # Idle it needs next to nothing, so it asks for little. The limit comes on top of the
+          # quota of `runners`: together they may use 10 CPU / 20 GiB.
           resources:
             requests:
               cpu: 50m
