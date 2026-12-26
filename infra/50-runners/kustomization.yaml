@@ -1,4 +1,4 @@
-# Namespace and hard resource caps for the GitHub Actions runner pods.
+# Namespace, hard resource caps and network rules for the GitHub Actions runner pods.
 # The runner sets themselves are created from runners/sets/*.yaml by
 # clusters/homelab-staging/appset-runners.yaml.
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -8,3 +8,4 @@ resources:
   - namespace.yaml
   - limitrange.yaml
   - resourcequota.yaml
+  - networkpolicy.yaml

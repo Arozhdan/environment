@@ -90,7 +90,7 @@ also cap workers in their own test config.
 | Path | What |
 |---|---|
 | `infra/35-arc-controller/` | ARC controller (namespace `arc-systems`) |
-| `infra/50-runners/` | namespace `runners` with the resource caps |
+| `infra/50-runners/` | namespace `runners` with the resource caps, and what the pockets2 jobs may reach |
 | `infra/51-image-builder/` | BuildKit, which builds images for the jobs |
 | `runners/defaults.yaml` | Helm values shared by every set |
 | `runners/sets/*.yaml` | one runner set per file |
