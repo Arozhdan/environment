@@ -1,0 +1,9 @@
+# github.com/Arozhdan/pockets2. Personal repositories need one set each.
+runnerScaleSetName: arozhdan-pockets2
+githubConfigUrl: https://github.com/Arozhdan/pockets2
+githubConfigSecret: arc-app-arozhdan
+
+# A push starts three jobs at once: the tests, the browser check and the
+# review map. The quota allows four jobs over all sets, so one slot stays
+# free for the other repositories.
+maxRunners: 3

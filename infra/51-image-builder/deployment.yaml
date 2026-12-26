@@ -1,0 +1,123 @@
+# BuildKit in rootless mode: no Docker socket, no root on the host and no secret. A job sends its
+# build here, with the registry token that GitHub gave that job.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: image-builder
+  labels:
+    app.kubernetes.io/name: image-builder
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: image-builder
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: image-builder
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10002
+        runAsGroup: 10002
+      containers:
+        - name: buildkitd
+          # v0.35.2-rootless, from Google's public mirror of Docker Hub.
+          image: mirror.gcr.io/moby/buildkit@sha256:0d706fe3ed5604c894881c3c2b15a15f786f90520c3e40d3954b93c03db52585
+          args:
+            - --config=/etc/buildkit/buildkitd.toml
+            - --root=/var/lib/builder/data
+            - --addr=tcp://0.0.0.0:1234
+            - --addr=unix:///run/builder/buildkitd.sock
+            # Kubernetes hides parts of /proc, so a build step cannot get a /proc of its own.
+            - --oci-worker-no-process-sandbox
+          env:
+            - name: HOME
+              value: /tmp
+            - name: TMPDIR
+              value: /tmp
+            - name: XDG_RUNTIME_DIR
+              value: /run/builder
+            - name: BUILDKIT_HOST
+              value: unix:///run/builder/buildkitd.sock
+          ports:
+            - name: buildkit
+              containerPort: 1234
+          readinessProbe:
+            exec:
+              command: [buildctl, debug, workers]
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            timeoutSeconds: 10
+          livenessProbe:
+            exec:
+              command: [buildctl, debug, workers]
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 30
+            failureThreshold: 5
+          # Idle it needs next to nothing. While it builds, the job that waits for it holds a
+          # runner slot of 2 CPU / 4 GiB in the quota of `runners` and hardly uses it. The limit
+          # here is that same size, so a build stays inside what is set aside for CI.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+              ephemeral-storage: 1Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+              ephemeral-storage: 40Gi
+          securityContext:
+            readOnlyRootFilesystem: true
+            # `newuidmap` and `newgidmap` need these two rights to set up the user namespace.
+            allowPrivilegeEscalation: true
+            capabilities:
+              drop: [ALL]
+              add: [SETUID, SETGID]
+            seccompProfile:
+              type: Unconfined
+            # Ubuntu lets only named programs make a user namespace. This profile comes with
+            # Ubuntu, in /etc/apparmor.d/rootlesskit.
+            appArmorProfile:
+              type: Localhost
+              localhostProfile: rootlesskit
+          volumeMounts:
+            - name: config
+              mountPath: /etc/buildkit/buildkitd.toml
+              subPath: buildkitd.toml
+              readOnly: true
+            - name: config
+              mountPath: /etc/passwd
+              subPath: passwd
+              readOnly: true
+            - name: config
+              mountPath: /etc/subuid
+              subPath: subid
+              readOnly: true
+            - name: config
+              mountPath: /etc/subgid
+              subPath: subid
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/builder
+            - name: run
+              mountPath: /run/builder
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: image-builder
+        # Layers of earlier builds. Losing them only makes the next build slower.
+        - name: data
+          emptyDir:
+            sizeLimit: 30Gi
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
