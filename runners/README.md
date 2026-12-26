@@ -10,7 +10,8 @@ runners cost nothing.
 runs-on: ${{ vars.RUNNER || 'homelab' }}
 ```
 
-`homelab` is the label every runner set carries. To send a repository back to
+`homelab` is the label every runner set carries, except the sets that only build
+images, which carry `homelab-image`. To send a repository back to
 cloud runners without a code change, set the repository variable `RUNNER`
 (Settings → Secrets and variables → Actions → Variables), for example
 `RUNNER=ubuntu-latest` or `RUNNER=ubicloud-standard-8`. Delete the variable to
@@ -26,6 +27,7 @@ which would give any CI job root on the node. A job cannot use `docker run`,
 sends its build there with the Docker client that the runner image has:
 
 ```yaml
+# runs-on: homelab-image
 - uses: docker/setup-buildx-action@v3
   with:
     driver: remote
@@ -34,12 +36,12 @@ sends its build there with the Docker client that the runner image has:
 
 The job logs in to the registry with its own `GITHUB_TOKEN`, so the builder
 holds no secret. Only the runner sets named in
-`infra/51-image-builder/networkpolicy.yaml` reach the builder. To let another
-repository build, add its set there.
+`infra/51-image-builder/networkpolicy.yaml` reach the builder.
 
-The builder may use 2 CPU / 4 GiB. The job that waits for it holds a runner
-slot of the same size and hardly uses it, so a build stays inside the limits
-below.
+A build step could take over the builder, and with it a later image. So the
+checks of a repository never share a set with its image job. To let another
+repository build, add a set like `runners/sets/arozhdan-pockets2-image.yaml`
+with the label `homelab-image`, and name it in the network policy.
 
 ## Add a repository
 
@@ -72,12 +74,16 @@ example `maxRunners: 4`.
 
 | Where | Limit |
 |---|---|
-| `runners/defaults.yaml` | one job: 2 CPU, 4 GiB, 20 GiB disk (requests equal limits); at most 2 jobs per set, 3 for `arozhdan-pockets2`, 4 for `opside-cloud` |
+| `runners/defaults.yaml` | one job: 2 CPU, 4 GiB, 20 GiB disk (requests equal limits); at most 2 jobs per set, 3 for `arozhdan-pockets2`, 1 for `arozhdan-pockets2-image`, 4 for `opside-cloud` |
 | `infra/50-runners/limitrange.yaml` | defaults for any container without its own values; at most 4 CPU, 8 GiB per container |
 | `infra/50-runners/resourcequota.yaml` | all runners together: 8 CPU, 16 GiB, 80 GiB disk (4 jobs at once) |
+| `infra/51-image-builder/deployment.yaml` | the image builder, on top of that quota: 2 CPU, 4 GiB, 40 GiB disk |
 
-A job over the total waits in GitHub's queue until a slot frees up. The other
-8 CPU / 14 GiB of the host stay for the node and the other workloads.
+Runners and builder together may use at most 10 CPU, 20 GiB and 120 GiB disk.
+
+A job over the total waits in GitHub's queue until a slot frees up. The
+rest of the host, 6 CPU / 10 GiB while an image is built, stays for the node
+and the other workloads.
 
 Requests equal limits on purpose: the scheduler only counts requests, and
 requests below real use let it overpack the node. The pod also sets

@@ -6,8 +6,9 @@ spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
 ---
-# Builds come from the runner pods of the repositories named here only. The connection has no
-# password, so this rule is what keeps everyone else out.
+# Builds come from the runner sets named here only. The connection has no password, so this rule
+# is what keeps everyone else out. Name only sets that do nothing but build images: a build step
+# could take over the builder, and with it a later image.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -26,7 +27,7 @@ spec:
             matchExpressions:
               - key: actions.github.com/scale-set-name
                 operator: In
-                values: [arozhdan-pockets2]
+                values: [arozhdan-pockets2-image]
       ports:
         - protocol: TCP
           port: 1234
