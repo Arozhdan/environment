@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: image-builder
+  labels:
+    # The builder starts the steps of a Dockerfile in a user namespace of its own. The default
+    # seccomp filter forbids that, and the "baseline" level forbids going without the filter.
+    # That is why the builder does not live in the namespace `runners`.
+    pod-security.kubernetes.io/enforce: privileged

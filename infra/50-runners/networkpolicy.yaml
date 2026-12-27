@@ -1,0 +1,72 @@
+# What the jobs of pockets2 may reach. A job runs code of many packages, and a bad one must not
+# reach the home network or the other apps of the cluster, such as the log store, which has no
+# login. The runners of the other repositories are not covered: what their jobs need inside the
+# homelab is not known here.
+#
+# Nothing connects to a runner. It asks GitHub for its job itself, so no Ingress rule is needed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pockets2-runners
+  namespace: runners
+spec:
+  podSelector:
+    matchExpressions:
+      - key: actions.github.com/scale-set-name
+        operator: In
+        values: [arozhdan-pockets2, arozhdan-pockets2-image]
+  policyTypes: [Ingress, Egress]
+  egress:
+    # DNS, to the cluster's own resolver only.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # The web at public addresses: GitHub, the package registries and the download of Chromium. A
+    # NetworkPolicy of this cluster cannot name a host. Port 80 is for the package lists of
+    # Ubuntu, which are signed.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 80
+        - protocol: TCP
+          port: 443
+---
+# The image job sends its build to the builder (infra/51-image-builder). The checks may not.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pockets2-image-runner-to-builder
+  namespace: runners
+spec:
+  podSelector:
+    matchLabels:
+      actions.github.com/scale-set-name: arozhdan-pockets2-image
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: image-builder
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: image-builder
+      ports:
+        - protocol: TCP
+          port: 1234

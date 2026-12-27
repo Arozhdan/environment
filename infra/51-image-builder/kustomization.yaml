@@ -1,0 +1,12 @@
+# Builds container images for the CI jobs on the homelab runners, which have no Docker.
+# See runners/README.md, "Build images".
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: image-builder
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml

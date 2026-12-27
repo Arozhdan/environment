@@ -17,8 +17,8 @@ controllerServiceAccount:
   namespace: arc-systems
 
 # No Docker inside the runner: Docker-in-Docker needs a privileged container,
-# which would give any CI job root on the node. Jobs that build or run images
-# use GitHub-hosted runners (`runs-on: ubuntu-latest`) for now.
+# which would give any CI job root on the node. Jobs build images with the
+# builder in infra/51-image-builder/ (see runners/README.md).
 containerMode:
   type: ""
 
