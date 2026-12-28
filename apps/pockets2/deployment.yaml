@@ -1,6 +1,7 @@
 # Pockets 2, the owner's money app: the server and the built web in one image
-# (github.com/Arozhdan/pockets2). The database is one SQLite file on the volume. New shops are
-# sorted by runs of the Claude Code program inside this pod.
+# (github.com/Arozhdan/pockets2). The database is one SQLite file on the volume `pockets2-data`,
+# and its nightly copies are on `pockets2-backups`. New shops are sorted by runs of the Claude Code
+# program inside this pod.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -53,6 +54,11 @@ spec:
               value: "3000"
             - name: POCKETS2_DATABASE
               value: /data/pockets2.sqlite
+            # The folder of the copies of the database, on a volume of their own. To restore one:
+            #   kubectl -n pockets2 exec deploy/pockets2 -- node apps/server/src/backup/restore-program.ts
+            # lists them and says what to do next.
+            - name: POCKETS2_BACKUPS
+              value: /backups
             # A passkey belongs to this address.
             - name: POCKETS2_ADDRESS
               value: https://pockets2.stagy.dev
@@ -100,11 +106,15 @@ spec:
               drop: [ALL]
           volumeMounts:
             - {name: data, mountPath: /data}
+            - {name: backups, mountPath: /backups}
             - {name: tmp, mountPath: /tmp}
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: pockets2-data
+        - name: backups
+          persistentVolumeClaim:
+            claimName: pockets2-backups
         # The home of the Claude Code program, which writes its own files here.
         - name: tmp
           emptyDir:
