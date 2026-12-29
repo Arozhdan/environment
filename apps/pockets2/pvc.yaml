@@ -1,9 +1,25 @@
-# The owner's book: one SQLite file. This volume is the only copy on the cluster, and no backup
-# exists yet. Deleting it deletes everything.
+# The owner's book: one SQLite file. The app copies it every night to the volume below. Deleting
+# this volume deletes everything since the newest copy.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: pockets2-data
+  namespace: pockets2
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+# The copies of the owner's book. The app makes one every night and before "Start over" and a
+# restore, and keeps each for 30 days. They have their own volume, so a lost data volume does not
+# take them along. Both volumes are on the disk of the homelab.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pockets2-backups
   namespace: pockets2
   annotations:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
