@@ -43,9 +43,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: pockets2
-          # The image of release 7, from commit 496720f2 of pockets2 (main), as its delivery workflow
+          # The image of release 8, from commit 63cc9147 of pockets2 (main), as its delivery workflow
           # printed it. A deploy puts a new digest here and in apps/pockets2-check.
-          image: ghcr.io/arozhdan/pockets2@sha256:c8ec920f1b0f7c15db20c52fcb695489e18a01948b2042a65662150d7a3d0689
+          image: ghcr.io/arozhdan/pockets2@sha256:b90507456c1c825caf67063d96fff6df6a4ffb7b234bba573e44e714d7541f37
           ports:
             - name: http
               containerPort: 3000
